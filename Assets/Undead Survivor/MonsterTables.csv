@@ -1,4 +1,4 @@
-ÔªømonsterId,monsterName,maxHp,moveSpeed,contactDamage,expReward,scaleMultiplier
-MON_BAT,Î∞ïÏ•ê,20,3.5,10,2,1
-MON_ZOMBIE,Ï¢ÄÎπÑ,60,1.8,15,5,2.5
-MON_BOSS,Í±∞ÎåÄ Ìï¥Í≥®,1000,2.2,30,100,1
+monsterId	monsterName	maxHp	moveSpeed	contactDamage	expReward	scaleMultiplier
+MON_BAT	π⁄¡„	20	3.5	10	2	1
+MON_ZOMBIE	¡ª∫Ò	60	1.8	15	5	2.5
+MON_BOSS	∞≈¥Î «ÿ∞Ò	1000	2.2	30	100	1
