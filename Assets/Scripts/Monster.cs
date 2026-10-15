@@ -1,59 +1,78 @@
 using UnityEngine;
 using System.Collections;
+using System;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class Monster : MonoBehaviour
 {
-    [Header("몬스터 데이터")]
+    [Header("몬스터 데이터 (SO)")]
     public MonsterData monsterData;
 
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
-    private Animator animator; // 애니메이터 추가
+    private Animator animator;
+    private Collider2D col;
     private Transform targetPlayer;
 
     private float currentHp;
     private bool isKnockbacked = false;
+    private Action<Monster> onReturnToPool;
+    private Action<Vector2, int> onDropExpGem; //  추가: 보석 드랍 요청 콜백 (위치, 경험치량)
+
+    public event Action OnMonsterDied; // 보스 사망 감지용 이벤트
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
-        animator = GetComponent<Animator>(); // 컴포넌트 캐싱
+        animator = GetComponent<Animator>();
+        col = GetComponent<Collider2D>();
     }
 
-    private void Start()
+    //  수정: Spawner로부터 보석 드랍 함수(dropGemAction)도 함께 전달받음
+    public void SpawnReset(Vector2 spawnPos, Action<Monster> returnAction, Action<Vector2, int> dropGemAction = null)
     {
-        targetPlayer = GameObject.FindGameObjectWithTag("Player").transform;
+        transform.position = spawnPos;
+        onReturnToPool = returnAction;
+        onDropExpGem = dropGemAction;
 
+        // 프리팹에 미리 할당해 둔 monsterData 기준으로 스탯 초기화
         if (monsterData != null)
         {
             currentHp = monsterData.maxHp;
-            // 기획하신 다양한 스케일 적용
             transform.localScale = new Vector3(monsterData.scaleMultiplier, monsterData.scaleMultiplier, 1f);
         }
+
+        targetPlayer = GameObject.FindGameObjectWithTag("Player")?.transform;
+        isKnockbacked = false;
+        col.enabled = true;
+        rb.linearVelocity = Vector2.zero;
+
+        if (animator != null)
+            animator.Rebind();
     }
 
     private void FixedUpdate()
     {
-        // 넉백 중이거나 죽었거나 타겟이 없으면 추적 이동 중지
-        if (isKnockbacked || targetPlayer == null || currentHp <= 0) return;
+        if (isKnockbacked || targetPlayer == null || currentHp <= 0 || monsterData == null) return;
 
         Vector2 direction = (targetPlayer.position - transform.position).normalized;
-        rb.linearVelocity = direction * monsterData.moveSpeed;
-        spriteRenderer.flipX = direction.x < 0; // 좌우 반전
+        rb.linearVelocity = direction * monsterData.moveSpeed; // SO의 이동속도 사용
+        spriteRenderer.flipX = direction.x < 0;
+
+        // 플레이어와 거리가 22m 이상 멀어지면 풀로 자동 회수 (보석이 드랍되지 않음!)
+        if (Vector2.Distance(transform.position, targetPlayer.position) > 22f)
+        {
+            onReturnToPool?.Invoke(this);
+        }
     }
 
-    //  2주 차 무기(단검)가 몬스터와 부딪혔을 때 호출하는 함수!
     public void TakeDamage(float damage, Vector2 knockbackDir, float knockbackForce)
     {
-        if (currentHp <= 0) return; // 이미 죽었다면 무시
+        if (currentHp <= 0) return;
 
         currentHp -= damage;
-
-        //  에셋에 있는 Hit 애니메이션 실행
-        if (animator != null)
-            animator.SetTrigger("Hit");
+        if (animator != null) animator.SetTrigger("Hit");
 
         if (currentHp <= 0)
         {
@@ -61,7 +80,6 @@ public class Monster : MonoBehaviour
         }
         else
         {
-            // 피격 시 넉백 처리 (기존 넉백을 취소하고 새로 시작)
             StopCoroutine("KnockbackRoutine");
             StartCoroutine(KnockbackRoutine(knockbackDir, knockbackForce));
         }
@@ -69,32 +87,43 @@ public class Monster : MonoBehaviour
 
     private IEnumerator KnockbackRoutine(Vector2 dir, float force)
     {
-        isKnockbacked = true; // 이동 멈춤 플래그 켜기
-
-        // 순간적인 물리적 힘(Impulse)으로 뒤로 밀어내기
+        isKnockbacked = true;
         rb.linearVelocity = Vector2.zero;
         rb.AddForce(dir * force, ForceMode2D.Impulse);
 
-        yield return new WaitForSeconds(0.2f); // 0.2초간 대기
+        yield return new WaitForSeconds(0.2f);
 
-        // 넉백 종료
         rb.linearVelocity = Vector2.zero;
         isKnockbacked = false;
     }
 
     private void Die()
     {
-        // 죽었을 때 플레이어를 밀거나 겹치지 않도록 콜라이더 비활성화
-        GetComponent<Collider2D>().enabled = false;
+        col.enabled = false;
         rb.linearVelocity = Vector2.zero;
 
-        //  에셋에 있는 Dead 애니메이션 실행
         if (animator != null)
             animator.SetTrigger("Dead");
 
-        Debug.Log($"{monsterData.monsterName} 사망!");
+        //  추가: 사망 시 현재 위치에 SO의 expReward만큼 경험치 보석 드랍!
+        if (monsterData != null)
+        {
+            onDropExpGem?.Invoke(transform.position, monsterData.expReward);
+        }
 
-        // 애니메이션이 재생될 시간(약 1초) 대기 후 파괴
-        Destroy(gameObject, 1f);
+        OnMonsterDied?.Invoke(); // 보스 격퇴 감지 알림
+
+        StartCoroutine(ReturnRoutine(0.5f));
+    }
+
+    private IEnumerator ReturnRoutine(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        // 일반 몬스터는 풀로 반환하고, 풀을 안 쓰는 보스(null)는 깔끔하게 파괴
+        if (onReturnToPool != null)
+            onReturnToPool.Invoke(this);
+        else
+            Destroy(gameObject);
     }
 }
