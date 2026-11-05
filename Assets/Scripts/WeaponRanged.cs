@@ -2,13 +2,17 @@ using UnityEngine;
 
 public class WeaponRanged : MonoBehaviour
 {
+    [Header("무기 데이터 (SO)")]
+    public WeaponData weaponData;
+
     [Header("무기 그래픽 및 발사구")]
     public Transform gunPivot;         // 회전할 총 오브젝트 (Gun)
     public SpriteRenderer gunSprite;   // 총이 뒤집히지 않도록 제어할 렌더러
     public Transform firePoint;        // 총알이 튀어나올 총구 위치
 
-    [Header("프리팹 및 세팅")]
+    [Header("프리팹 및 세팅 (SO에 의해 자동 갱신됨)")]
     public GameObject bulletPrefab;
+    public int currentLevel = 1;
     public float fireCooldown = 0.8f;
     public float damage = 10f;
     public float bulletSpeed = 15f;
@@ -16,6 +20,29 @@ public class WeaponRanged : MonoBehaviour
     public float detectionRange = 10f; // 타겟 탐색 반경
 
     private float timer;
+
+    private void Start()
+    {
+        // 게임 시작 시 SO의 1레벨 스펙으로 초기화
+        ApplyLevelSpec(1);
+    }
+
+    // 보물상자 카드 선택 시 호출되어 수치를 갱신하는 함수
+    public void ApplyLevelSpec(int level)
+    {
+        currentLevel = level;
+        if (weaponData == null || weaponData.levelSpecs == null) return;
+
+        int index = level - 1;
+        if (index >= 0 && index < weaponData.levelSpecs.Count)
+        {
+            WeaponLevelSpec spec = weaponData.levelSpecs[index];
+            damage = spec.damage;
+            fireCooldown = spec.coolTime;
+            bulletSpeed = spec.rangeOrSpeed;
+            Debug.Log($"[WeaponRanged] Lv.{level} 적용 완료 (공격력: {damage}, 쿨타임: {fireCooldown}, 속도: {bulletSpeed})");
+        }
+    }
 
     private void Update()
     {
@@ -25,7 +52,7 @@ public class WeaponRanged : MonoBehaviour
 
     private void AimAndFire()
     {
-        // 1. 반경 내 모든 몬스터 찾기[cite: 7]
+        // 1. 반경 내 모든 몬스터 찾기
         Collider2D[] hitColliders = Physics2D.OverlapCircleAll(transform.position, detectionRange, LayerMask.GetMask("Monster"));
 
         if (hitColliders.Length == 0) return; // 몬스터가 없으면 대기

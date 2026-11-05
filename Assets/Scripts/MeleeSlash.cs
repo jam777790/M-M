@@ -7,17 +7,20 @@ public class MeleeSlash : MonoBehaviour
     private float damage;
     private float knockbackForce;
     private Vector2 swingDirection;
+    private Transform playerTransform;
+    private float offsetDist;
 
     // WeaponMelee에서 생성 직후 스펙을 전달받음
-    public void Setup(float dmg, float force, Vector2 dir)
+    public void Setup(float dmg, float force, Vector2 dir, Transform player, float offset)
     {
         damage = dmg;
         knockbackForce = force;
         swingDirection = dir;
+        playerTransform = player;
+        offsetDist = offset;
 
         StartCoroutine(SwingRoutine());
     }
-
     private IEnumerator SwingRoutine()
     {
         float swingDuration = 0.25f; // 휘두르는 데 걸리는 시간 (0.25초)

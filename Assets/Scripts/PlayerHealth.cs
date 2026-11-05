@@ -21,10 +21,12 @@ public class PlayerHealth : MonoBehaviour
     // 몬스터와 계속 닿아있는 동안(Stay) 체크하여 다단 히트를 허용하되 무적으로 방어함
     private void OnTriggerStay2D(Collider2D collision)
     {
-        // 부딪힌 오브젝트의 Layer가 Monster(예: 9번)이고, 플레이어가 무적이 아닐 때만
+        // 충돌한 상대가 몬스터인지 확인
         if (collision.gameObject.layer == LayerMask.NameToLayer("Monster") && !isInvincible)
         {
-            // 충돌한 몬스터 오브젝트에서 스크립트를 가져와 데미지 수치를 읽어옴
+            // 내 몸체가 아닌 자석 콜라이더로 들어온 충돌 이벤트라면 데미지 무시
+            if (collision.Distance(GetComponent<Collider2D>()).distance > 0.05f) return;
+
             Monster attacker = collision.GetComponent<Monster>();
             if (attacker != null)
             {
@@ -64,4 +66,9 @@ public class PlayerHealth : MonoBehaviour
 
         isInvincible = false; // 무적 끄기 (다시 맞을 수 있음)
     }
+    public void Heal(float amount)
+    {
+        currentHp = Mathf.Min(currentHp + amount, maxHp);
+    }
+
 }

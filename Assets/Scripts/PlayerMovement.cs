@@ -58,4 +58,9 @@ public class PlayerMovement : MonoBehaviour
         // 6. 물리 엔진에 반영 (Unity 6 표준: linearVelocity)
         rb.linearVelocity = currentVelocity;
     }
+    public void SetMaxSpeed(float newSpeed)
+    {
+        maxSpeed = newSpeed;
+    }
+
 }

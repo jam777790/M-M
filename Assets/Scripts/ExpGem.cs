@@ -4,31 +4,46 @@ using System;
 [RequireComponent(typeof(Collider2D))]
 public class ExpGem : MonoBehaviour
 {
-    [Header("보석 등급별 스프라이트 (선택사항)")]
+    private enum GemState { Idle, Tracking }
+
+    [Header("보석 등급별 스프라이트")]
     public Sprite greenSprite; // 소형 (1~5)
     public Sprite blueSprite;  // 중형 (6~30)
     public Sprite redSprite;   // 대형 (31 이상)
 
+    [Header("추적 물리 스펙 (기획 규격)")]
+    public float acceleration = 12f;  // 초당 가속도 (+12 m/s²)
+    public float maxSpeed = 30f;       // 최대 추적 속도
+
     private SpriteRenderer spriteRenderer;
+    private Collider2D col;
     private int expAmount;
-    private Action<ExpGem> onReturnToPool; // 풀 반환 콜백
+    private Action<ExpGem> onReturnToPool;
+
+    private GemState currentState = GemState.Idle;
+    private Transform targetPlayer;
+    private float currentSpeed = 0f;
 
     private void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
+        col = GetComponent<Collider2D>();
     }
 
-    // 스포너에서 보석을 바닥에 생성할 때 호출하는 초기화 함수
     public void SpawnSetup(Vector2 spawnPos, int expValue, Action<ExpGem> returnAction)
     {
         transform.position = spawnPos;
         expAmount = expValue;
         onReturnToPool = returnAction;
 
+        currentState = GemState.Idle;
+        targetPlayer = null;
+        currentSpeed = 0f;
+        col.enabled = true;
+
         UpdateGemVisual(expAmount);
     }
 
-    // 기획서 기준: 경험치 수치에 따라 보석 등급(시각 효과) 변경
     private void UpdateGemVisual(int exp)
     {
         if (spriteRenderer == null) return;
@@ -36,7 +51,7 @@ public class ExpGem : MonoBehaviour
         if (exp >= 31)
         {
             if (redSprite != null) spriteRenderer.sprite = redSprite;
-            else spriteRenderer.color = Color.red; // 스프라이트 미연결 시 색상으로 구분
+            else spriteRenderer.color = Color.red;
         }
         else if (exp >= 6)
         {
@@ -50,16 +65,39 @@ public class ExpGem : MonoBehaviour
         }
     }
 
-    // 4주차 임시 획득 판정: 플레이어가 보석 위를 지나가면 획득 (5주차에 자석 흡수 및 레벨업 연동)
+    private void Update()
+    {
+        // Tracking 상태일 때 플레이어를 향해 등가속도 추적
+        if (currentState == GemState.Tracking && targetPlayer != null)
+        {
+            currentSpeed = Mathf.Min(currentSpeed + (acceleration * Time.deltaTime), maxSpeed);
+            Vector3 targetPos = targetPlayer.position;
+            transform.position = Vector3.MoveTowards(transform.position, targetPos, currentSpeed * Time.deltaTime);
+        }
+    }
+
+    // Player의 MagnetRange(자석 반경)에 닿았을 때 호출
+    public void StartTracking(Transform playerTransform)
+    {
+        if (currentState == GemState.Tracking) return;
+
+        targetPlayer = playerTransform;
+        currentState = GemState.Tracking;
+        currentSpeed = 0f; // 초기 추적 속도 0 m/s
+    }
+
+    // 플레이어 본체 피격 콜라이더 접촉 시 획득 처리
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        // 자석 범위가 아닌 'Player' 본체 태그 접촉 판정
         if (collision.CompareTag("Player"))
         {
-            Debug.Log($"[경험치 보석 획득!] +{expAmount} EXP");
+            Debug.Log($"[경험치 획득] +{expAmount} EXP");
 
-            // TODO (5주차): 플레이어 경험치 매니저에 expAmount 가산
+            LevelManager.Instance.AddExp(expAmount);
 
-            // 파괴(Destroy) 대신 풀로 반환
+            currentState = GemState.Idle;
+            col.enabled = false;
             onReturnToPool?.Invoke(this);
         }
     }

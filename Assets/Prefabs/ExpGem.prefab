@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 4564439823178720965}
   - component: {fileID: 2347260391299538998}
   - component: {fileID: 4920196018970872500}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: ExpGem
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -144,3 +144,5 @@ MonoBehaviour:
   greenSprite: {fileID: 362616440, guid: 0d5e657ee5a074e4baa53d5b248a01d2, type: 3}
   blueSprite: {fileID: 1807624531, guid: 0d5e657ee5a074e4baa53d5b248a01d2, type: 3}
   redSprite: {fileID: -1997803578, guid: 0d5e657ee5a074e4baa53d5b248a01d2, type: 3}
+  acceleration: 12
+  maxSpeed: 30
