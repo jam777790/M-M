@@ -58,15 +58,13 @@ public class UpgradeManager : MonoBehaviour
     {
         List<UpgradeOption> chosenCards = GetRandomUpgradeOptions(3);
 
-        Debug.Log("<color=cyan>=== [보물상자 개봉] 무기 강화 3택 추첨 결과 ===</color>");
-        for (int i = 0; i < chosenCards.Count; i++)
+        //  콘솔 로그 대신 팝업 UI 호출
+        if (UpgradePopupUI.Instance != null)
         {
-            UpgradeOption card = chosenCards[i];
-            Debug.Log($"[무기 카드 {i + 1}] {card.title} (Lv.{card.currentLevel} -> Lv.{card.nextLevel}) | {card.description}");
+            UpgradePopupUI.Instance.OpenWeaponPopup(chosenCards);
         }
-
-        // TODO (Step 4 UI): ChestPopupUI.Instance.OpenPopup(chosenCards);
     }
+
 
     // 가중치 기반 무작위 비복원 3종 추출
     public List<UpgradeOption> GetRandomUpgradeOptions(int count = 3)

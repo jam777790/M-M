@@ -1,16 +1,17 @@
-using System.Collections;
-using System.Threading;
 using UnityEngine;
+using System;
+using System.Collections;
 
 public class PlayerHealth : MonoBehaviour
 {
     public float maxHp = 100f;
-    private float currentHp;
+    public float currentHp;
 
-    // 무적 상태를 체크하는 플래그 (콜라이더는 끄지 않음!)
     private bool isInvincible = false;
-
     private SpriteRenderer spriteRenderer;
+
+    //  1. 체력 UI 연동용 이벤트 선언 (현재 HP, 최대 HP)
+    public event Action<float, float> OnHpChanged;
 
     private void Awake()
     {
@@ -18,57 +19,63 @@ public class PlayerHealth : MonoBehaviour
         currentHp = maxHp;
     }
 
-    // 몬스터와 계속 닿아있는 동안(Stay) 체크하여 다단 히트를 허용하되 무적으로 방어함
-    private void OnTriggerStay2D(Collider2D collision)
+    private void Start()
     {
-        // 충돌한 상대가 몬스터인지 확인
-        if (collision.gameObject.layer == LayerMask.NameToLayer("Monster") && !isInvincible)
-        {
-            // 내 몸체가 아닌 자석 콜라이더로 들어온 충돌 이벤트라면 데미지 무시
-            if (collision.Distance(GetComponent<Collider2D>()).distance > 0.05f) return;
-
-            Monster attacker = collision.GetComponent<Monster>();
-            if (attacker != null)
-            {
-                TakeDamage(attacker.monsterData.contactDamage);
-            }
-        }
+        //  2. 게임 시작 시 현재 체력으로 UI 초기화
+        OnHpChanged?.Invoke(currentHp, maxHp);
     }
 
-    private void TakeDamage(float damage)
+    public void Heal(float amount)
     {
-        currentHp -= damage;
+        currentHp = Mathf.Min(currentHp + amount, maxHp);
+        // 3. 체력 회복 시 UI 갱신 호출
+        OnHpChanged?.Invoke(currentHp, maxHp);
+    }
+
+    public void TakeDamage(float damage)
+    {
+        currentHp = Mathf.Max(0, currentHp - damage);
+        OnHpChanged?.Invoke(currentHp, maxHp);
         Debug.Log($"플레이어 피격! 남은 체력: {currentHp}");
 
         if (currentHp <= 0)
         {
-            Debug.Log("게임 오버!");
+            Debug.Log("플레이어 사망!");
+
+            // 게임 오버 결과창 호출
+            if (GameResultUI.Instance != null)
+            {
+                GameResultUI.Instance.OpenResultPopup(false);
+            }
         }
         else
         {
-            // 무적 시간 및 깜빡임 연출 실행
             StartCoroutine(InvincibilityRoutine());
         }
     }
 
     private IEnumerator InvincibilityRoutine()
     {
-        isInvincible = true; // 무적 상태 켜기
-
-        // 0.5초간 0.1초 단위로 점멸 (0.05초 투명 -> 0.05초 불투명 x 5회 = 0.5초)[cite: 1]
+        isInvincible = true;
         for (int i = 0; i < 5; i++)
         {
-            spriteRenderer.color = new Color(1, 1, 1, 0.3f); // 반투명
+            spriteRenderer.color = new Color(1, 1, 1, 0.3f);
             yield return new WaitForSeconds(0.05f);
-            spriteRenderer.color = new Color(1, 1, 1, 1f);   // 원래 색상
+            spriteRenderer.color = new Color(1, 1, 1, 1f);
             yield return new WaitForSeconds(0.05f);
         }
-
-        isInvincible = false; // 무적 끄기 (다시 맞을 수 있음)
+        isInvincible = false;
     }
-    public void Heal(float amount)
+
+    private void OnTriggerStay2D(Collider2D collision)
     {
-        currentHp = Mathf.Min(currentHp + amount, maxHp);
+        if (collision.gameObject.layer == LayerMask.NameToLayer("Monster") && !isInvincible)
+        {
+            Monster monster = collision.GetComponent<Monster>();
+            if (monster != null && monster.monsterData != null)
+            {
+                TakeDamage(monster.monsterData.contactDamage);
+            }
+        }
     }
-
 }

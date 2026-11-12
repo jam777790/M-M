@@ -111,6 +111,9 @@ public class Monster : MonoBehaviour
             onDropExpGem?.Invoke(transform.position, monsterData.expReward);
         }
 
+        if (InGameHUD.Instance != null) { InGameHUD.Instance.AddKillCount(); }
+
+
         OnMonsterDied?.Invoke(); // 보스 격퇴 감지 알림
 
         StartCoroutine(ReturnRoutine(0.5f));
@@ -126,4 +129,5 @@ public class Monster : MonoBehaviour
         else
             Destroy(gameObject);
     }
+
 }

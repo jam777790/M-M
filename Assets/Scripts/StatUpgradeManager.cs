@@ -55,16 +55,10 @@ public class StatUpgradeManager : MonoBehaviour
 
     private void HandleLevelUp(int level)
     {
-        List<StatUpgradeOption> choices = GetRandomStatOptions(3);
-
-        Debug.Log($"<color=green>=== [레벨 {level} 달성] 스탯 강화 선택지 3종 ===</color>");
-        for (int i = 0; i < choices.Count; i++)
-        {
-            Debug.Log($"[스탯 선택 {i + 1}] {choices[i].statTitle} | {choices[i].description}");
-        }
-
-        // TODO (Step 4 UI): LevelUpUI.Instance.OpenStatPopup(choices);
+        List<StatUpgradeOption> choices = GetRandomStatOptions(3); //  콘솔 로그 대신 팝업 UI 호출
+        if (UpgradePopupUI.Instance != null) { UpgradePopupUI.Instance.OpenStatPopup(choices); } 
     }
+
 
     public List<StatUpgradeOption> GetRandomStatOptions(int count = 3)
     {

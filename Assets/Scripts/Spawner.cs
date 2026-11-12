@@ -169,18 +169,19 @@ public class Spawner : MonoBehaviour
 
     private void CheckBossEvents()
     {
+        // 중간 보스 (90초)
         if (!hasMidBossSpawned && gameTimer >= midBossTime)
         {
             if (midBossPrefab != null)
             {
                 Vector2 bossPos = (Vector2)player.position + Vector2.up * 5f;
                 Monster midBoss = Instantiate(midBossPrefab, bossPos, Quaternion.identity);
-                // 중간 보스도 죽으면 보석을 드랍하도록 SpawnExpGem 연결
                 midBoss.SpawnReset(bossPos, null, SpawnExpGem);
             }
             hasMidBossSpawned = true;
         }
 
+        // 최종 보스 (180초 / 3분)
         if (!hasFinalBossSpawned && gameTimer >= finalBossTime)
         {
             isBossPhase = true;
@@ -188,13 +189,23 @@ public class Spawner : MonoBehaviour
             {
                 Vector2 bossPos = (Vector2)player.position + Vector2.up * 6f;
                 Monster finalBoss = Instantiate(finalBossPrefab, bossPos, Quaternion.identity);
-                // 최종 보스도 죽으면 보석을 드랍하도록 SpawnExpGem 연결
                 finalBoss.SpawnReset(bossPos, null, SpawnExpGem);
-                finalBoss.OnMonsterDied += () => Debug.Log(" 게임 승리!");
+
+                //  [여기 수정] 최종 보스 사망 시 승리 팝업 UI 호출
+                finalBoss.OnMonsterDied += () =>
+                {
+                    Debug.Log(" 최종 보스 격퇴! 게임 승리!");
+
+                    if (GameResultUI.Instance != null)
+                    {
+                        GameResultUI.Instance.OpenResultPopup(true); // SURVIVED! 결과창 팝업
+                    }
+                };
             }
             hasFinalBossSpawned = true;
         }
     }
+
 
     private void UpdateDifficulty()
     {
