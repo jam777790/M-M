@@ -72,6 +72,10 @@ public class Monster : MonoBehaviour
         if (currentHp <= 0) return;
 
         currentHp -= damage;
+        AudioManager.Instance?.PlayRandomHit();
+        DamageTextManager.Instance?.ShowDamage(transform.position, damage);
+        EffectManager.Instance?.PlayHitEffect(transform.position);
+
         if (animator != null) animator.SetTrigger("Hit");
 
         if (currentHp <= 0)
@@ -84,6 +88,7 @@ public class Monster : MonoBehaviour
             StartCoroutine(KnockbackRoutine(knockbackDir, knockbackForce));
         }
     }
+
 
     private IEnumerator KnockbackRoutine(Vector2 dir, float force)
     {
@@ -101,23 +106,23 @@ public class Monster : MonoBehaviour
     {
         col.enabled = false;
         rb.linearVelocity = Vector2.zero;
+        AudioManager.Instance?.PlaySfx(SfxType.Dead);
+        EffectManager.Instance?.PlaySmokeEffect(transform.position);
 
         if (animator != null)
             animator.SetTrigger("Dead");
 
-        //  추가: 사망 시 현재 위치에 SO의 expReward만큼 경험치 보석 드랍!
         if (monsterData != null)
         {
             onDropExpGem?.Invoke(transform.position, monsterData.expReward);
         }
 
-        if (InGameHUD.Instance != null) { InGameHUD.Instance.AddKillCount(); }
-
-
-        OnMonsterDied?.Invoke(); // 보스 격퇴 감지 알림
+        OnMonsterDied?.Invoke();
 
         StartCoroutine(ReturnRoutine(0.5f));
     }
+
+
 
     private IEnumerator ReturnRoutine(float delay)
     {

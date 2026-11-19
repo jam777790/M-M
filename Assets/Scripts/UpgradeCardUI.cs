@@ -61,6 +61,8 @@ public class UpgradeCardUI : MonoBehaviour
 
     private void OnClickCard()
     {
+        AudioManager.Instance?.PlaySfx(SfxType.Select);
         onClickAction?.Invoke();
     }
+
 }

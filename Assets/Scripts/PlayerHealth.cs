@@ -36,13 +36,11 @@ public class PlayerHealth : MonoBehaviour
     {
         currentHp = Mathf.Max(0, currentHp - damage);
         OnHpChanged?.Invoke(currentHp, maxHp);
-        Debug.Log($"플레이어 피격! 남은 체력: {currentHp}");
+        AudioManager.Instance?.PlayRandomHit();
+        CameraShake.Instance?.Shake(0.15f, 0.15f);
 
         if (currentHp <= 0)
         {
-            Debug.Log("플레이어 사망!");
-
-            // 게임 오버 결과창 호출
             if (GameResultUI.Instance != null)
             {
                 GameResultUI.Instance.OpenResultPopup(false);
@@ -53,6 +51,8 @@ public class PlayerHealth : MonoBehaviour
             StartCoroutine(InvincibilityRoutine());
         }
     }
+
+
 
     private IEnumerator InvincibilityRoutine()
     {

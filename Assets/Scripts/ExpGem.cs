@@ -89,16 +89,27 @@ public class ExpGem : MonoBehaviour
     // 플레이어 본체 피격 콜라이더 접촉 시 획득 처리
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        // 자석 범위가 아닌 'Player' 본체 태그 접촉 판정
         if (collision.CompareTag("Player"))
         {
-            Debug.Log($"[경험치 획득] +{expAmount} EXP");
+            if (LevelManager.Instance != null)
+            {
+                LevelManager.Instance.AddExp(expAmount);
+            }
 
-            LevelManager.Instance.AddExp(expAmount);
+            AudioManager.Instance?.PlayGemPickup();
 
             currentState = GemState.Idle;
             col.enabled = false;
-            onReturnToPool?.Invoke(this);
+
+            if (onReturnToPool != null)
+            {
+                onReturnToPool.Invoke(this);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
     }
+
 }

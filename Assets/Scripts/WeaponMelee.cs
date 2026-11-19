@@ -61,20 +61,18 @@ public class WeaponMelee : MonoBehaviour
     {
         if (meleePrefab == null) return;
 
-        // 1. 플레이어의 마지막 이동 방향 가져오기
         Vector2 dir = playerMovement.LastMoveDirection;
 
-        // 2. 플레이어 위치 기준 정면으로 offset만큼 떨어진 월드 위치 계산
         Vector3 spawnPos = transform.position + (Vector3)(dir * attackOffset);
 
-        // 3. 무기 생성 (부모를 Player로 설정하여 플레이어의 이동을 실시간으로 추적)
         GameObject meleeObj = Instantiate(meleePrefab, spawnPos, Quaternion.identity, transform);
         MeleeSlash slash = meleeObj.GetComponent<MeleeSlash>();
 
         if (slash != null)
         {
-            // 기존 5개 인자(플레이어 Transform 및 offset 전달) 그대로 유지
             slash.Setup(damage, knockbackForce, dir, transform, attackOffset);
         }
+        AudioManager.Instance?.PlayRandomMelee();
     }
+
 }

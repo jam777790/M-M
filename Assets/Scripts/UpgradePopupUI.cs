@@ -7,7 +7,7 @@ public class UpgradePopupUI : MonoBehaviour
     public static UpgradePopupUI Instance { get; private set; }
 
     [Header("루트 패널")]
-    public GameObject popupPanel; // Popup_Upgrade 자기 자신
+    public GameObject popupPanel;
 
     [Header("타이틀 텍스트")]
     public TextMeshProUGUI textTitle;
@@ -20,18 +20,19 @@ public class UpgradePopupUI : MonoBehaviour
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
 
-        // 시작 시 팝업 비활성화
         if (popupPanel != null)
         {
             popupPanel.SetActive(false);
         }
     }
 
-    // 레벨업 시 호출 (스탯 3택)
     public void OpenStatPopup(List<StatUpgradeOption> options)
     {
         popupPanel.SetActive(true);
         if (textTitle != null) textTitle.text = "LEVEL UP!";
+
+        AudioManager.Instance?.PlaySfx(SfxType.LevelUp);
+        AudioManager.Instance?.SetBgmPauseDim(true);
 
         for (int i = 0; i < cardSlots.Count; i++)
         {
@@ -48,11 +49,12 @@ public class UpgradePopupUI : MonoBehaviour
         }
     }
 
-    // 보물상자 개봉 시 호출 (무기 3택)
     public void OpenWeaponPopup(List<UpgradeOption> options)
     {
         popupPanel.SetActive(true);
         if (textTitle != null) textTitle.text = "TREASURE CHEST!";
+
+        AudioManager.Instance?.SetBgmPauseDim(true);
 
         for (int i = 0; i < cardSlots.Count; i++)
         {
@@ -72,12 +74,14 @@ public class UpgradePopupUI : MonoBehaviour
     private void OnSelectStat(StatUpgradeOption option)
     {
         popupPanel.SetActive(false);
+        AudioManager.Instance?.SetBgmPauseDim(false);
         StatUpgradeManager.Instance.SelectStatUpgrade(option);
     }
 
     private void OnSelectWeapon(UpgradeOption option)
     {
         popupPanel.SetActive(false);
+        AudioManager.Instance?.SetBgmPauseDim(false);
 
         if (option.type == UpgradeType.Weapon)
         {
@@ -85,7 +89,6 @@ public class UpgradePopupUI : MonoBehaviour
         }
         else if (option.type == UpgradeType.Heal)
         {
-            // Fallback 체력 30% 즉시 회복
             FindFirstObjectByType<PlayerHealth>()?.Heal(30f);
             Time.timeScale = 1f;
         }

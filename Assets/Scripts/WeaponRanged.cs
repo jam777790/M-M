@@ -97,6 +97,7 @@ public class WeaponRanged : MonoBehaviour
                 if (projectile != null)
                 {
                     projectile.Launch(aimDir, damage, bulletSpeed, knockbackForce);
+                    AudioManager.Instance?.PlaySfx(SfxType.Range);
                 }
 
                 timer = 0f; // 쿨타임 초기화
